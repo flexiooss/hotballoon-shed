@@ -1,7 +1,7 @@
-certifi==2026.10.23
+certifi==2026.11.20
 chardet==5.2.0
-charset_normalizer==3.5.2
-idna==3.20
+charset_normalizer==3.5.3
+idna==3.22
 sty==1.0.6
-urllib3==2.8.0
+urllib3==2.8.1
 requests==2.34.2
