@@ -54,7 +54,12 @@ CodeAltimeter.testsPath(argTestPath, (testsPath) => {
         }
       )
 
-      p.on('close', (code) => {
+      p.on('close', (code, signal) => {
+        if (code === null) {
+          // Killed by a signal (OOM killer, segfault, CI timeout...): exit(null) would mean success
+          console.error(`Test child process killed by signal ${signal}`)
+          process.exit(1)
+        }
         console.log(`Test child process exited with code ${code}`)
         process.exit(code)
       })

@@ -55,8 +55,9 @@ class Test(Task):
             child: Popen = self.exec(
                 ['node', tester.as_posix(), self.package.config().test_dir().as_posix(), verbose, restrict, source_map, self.package.config().builder(), strict])
 
-            if child.returncode > 0:
-                sys.exit(child.returncode)
+            if child.returncode != 0:
+                # A negative code means the tester was killed by a signal
+                sys.exit(child.returncode if child.returncode > 0 else 1)
         else:
             print('NO TEST : ' + self.package.name())
 
