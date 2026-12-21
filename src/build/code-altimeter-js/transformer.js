@@ -64,6 +64,14 @@ module.exports = function (testId, testsPath, env, clb, sourceMap = false,strict
   const compiler = webpack(webpackConfig)
 
   compiler.run((err, stats) => {
+    if (err) {
+      console.error(err)
+      process.exit(1)
+    }
+    if (stats.hasErrors()) {
+      console.error(stats.toString('errors-only'))
+      process.exit(1)
+    }
     console.log('test file write at : ' + filePath + '/' + fileName)
     clb(filePath + '/' + fileName, sourceMap, strict)
   })

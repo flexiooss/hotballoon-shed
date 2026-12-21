@@ -57,12 +57,16 @@ hbshed
                   <options>
                   --clean, -C       clean cache directory
                   --restrict, -R    fileName (regexp validation /.*\/fileName.*/)
+                                    modules without matching test are skipped, fails if none matches
+                  (a module without test is skipped; fails only if no module ran any test)
                   --module-only     test on single module level
                   --source-map      show source map on stack trace (slower)
                   --strict          strict mode (fail on unhandled error in promise)
               browser-test          run end-to-end tests. Make sure you ran `hbshed cig` before
                   <options>
                   --verbose         verbose mode
+                  --restrict, -R    regexp on spec file paths, case insensitive (Playwright filter)
+                                    modules without matching spec are not built, fails if none matches
                   --e2e-transport   how to run tests. The available modes are:
                                     dev: run on a single module, use the framework's GUI if available and hot reload
                                     static: build all test fixtures (recursively) and run non-visual tests [default]

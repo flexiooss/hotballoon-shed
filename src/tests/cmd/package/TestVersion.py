@@ -1,7 +1,6 @@
 import unittest
 from typing import Optional, List
 from cmd.package.Version import Version
-import semver
 
 class TestVersion(unittest.TestCase):
 

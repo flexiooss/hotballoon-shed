@@ -1,10 +1,11 @@
 import os
+import re
 import shlex
 import sys
 import time
 from pathlib import Path
 from subprocess import Popen
-from typing import Optional
+from typing import Callable, Optional
 
 from cmd.Options import Options
 from cmd.Tasks.Task import Task
@@ -15,6 +16,20 @@ from cmd.package.modules.ModulesHandler import ModulesHandler
 from cmd.package.modules.RootParentPackage import RootParentPackage
 
 BROWSER_TESTS_DIR = '/tmp/hotballoon-shed/browser-tests'
+# Playwright's default testMatch
+SPEC_FILE_RE = re.compile(r'\.(spec|test)\.[cm]?[jt]sx?$')
+
+
+def playwright_file_matcher(arg: str) -> Callable[[str], bool]:
+    """Mirrors how Playwright matches a CLI filter argument against test file paths"""
+    location = re.match(r'^(.*?):(\d+):?(\d+)?$', arg)
+    pattern = location.group(1) if location else arg
+    explicit = re.match(r'^/(.*)/([gi]*)$', pattern)
+    if explicit:
+        regex = re.compile(explicit.group(1), re.IGNORECASE if 'i' in explicit.group(2) else 0)
+    else:
+        regex = re.compile(pattern, re.IGNORECASE)
+    return lambda path: regex.search(path) is not None
 
 
 # Note: really only supports playwright at every level
@@ -29,21 +44,37 @@ class BrowserTest(Task):
         Path(os.path.join(run_dir, 'dist')).mkdir(0o700, parents=True, exist_ok=True)
         Path(os.path.join(run_dir, 'tests')).mkdir(0o700, parents=True, exist_ok=True)
 
-    def __build_modules(self, run_dir: str):
-        if self.package is None: return
+    def __build_modules(self, run_dir: str) -> int:
+        """Returns the number of built modules"""
+        if self.package is None: return 0
+        built = 0
 
-        if self.package.config().has_browser_test():
-            self.__build_module(run_dir)
+        if self.package.config().has_browser_test() and self.__build_module(run_dir):
+            built += 1
 
         if self.package.config().has_modules():
             modules: ModulesHandler = ModulesHandler(self.package)
             module: Module
             for module in modules.modules:
-                BrowserTest(self.options, module.package, module.package.cwd).__build_modules(run_dir)
+                built += BrowserTest(self.options, module.package, module.package.cwd).__build_modules(run_dir)
 
-    def __build_module(self, run_dir: str):
-        if self.package is None: return
-        if not self.package.config().browser_has_test_dir(): return
+        return built
+
+    def __has_restricted_specs(self, test_dir: Path, tests_link: str) -> bool:
+        """Depending on the path Playwright sees, the filter may target the real path or the run dir's symlink"""
+        matches = playwright_file_matcher(self.options.restrict)
+        real_dir = test_dir.resolve()
+        for spec in real_dir.rglob('*'):
+            if 'node_modules' in spec.parts or not spec.is_file() or not SPEC_FILE_RE.search(spec.name):
+                continue
+            if matches(spec.as_posix()) or matches(os.path.join(tests_link, spec.relative_to(real_dir).as_posix())):
+                return True
+        return False
+
+    def __build_module(self, run_dir: str) -> bool:
+        """Returns whether the module was built"""
+        if self.package is None: return False
+        if not self.package.config().browser_has_test_dir(): return False
 
         module_name = self.package.name().replace('/', '__')
         dist_dir = os.path.join(run_dir, 'dist', module_name)
@@ -54,6 +85,11 @@ class BrowserTest(Task):
 
         if not self.package.config().has_builder():
             raise KeyError('No builder found into `hotballoon-shed` configuration')
+
+        if self.options.restrict is not None and not self.__has_restricted_specs(
+                self.package.config().browser_test_dir(), tests_link):
+            print('**** SKIP MODULE (no spec matching restrict): ' + module_name)
+            return False
 
         print('**** BUILD MODULE: ' + module_name)
 
@@ -94,6 +130,7 @@ class BrowserTest(Task):
             tests_link,
             True
         )
+        return True
 
     def __run_tests(self, run_dir: str, transport: str):
         if self.package is None: return
@@ -117,6 +154,9 @@ class BrowserTest(Task):
                 ]
                 if transport == 'dev':
                     args.append('--ui')
+                if self.options.restrict is not None:
+                    # Positional filter: regex on test file paths
+                    args.append(self.options.restrict)
 
                 child = self.exec(args)
 
@@ -150,9 +190,11 @@ class BrowserTest(Task):
             '-v', package_path + ':/src',
             '-v', '/tmp/test-results:/test-results',
             '--workdir', '/src/' + os.path.relpath(Path.cwd().as_posix(), package_path),
-            'harbor.ci.flexio.io/flexio/flexio-playwright-tester:1.4.0',
+            'harbor.ci.flexio.io/flexio/flexio-playwright-tester:1.5.0',
             'hbshed', 'browser-test', '--e2e-transport=docker'
         ]
+        if self.options.restrict is not None:
+            command.append('--restrict=' + self.options.restrict)
 
         if self.options.allow_dockerization:
             print('**** Running the following command (as allowed):')
@@ -230,7 +272,9 @@ class BrowserTest(Task):
             case 'static' | 'docker':
                 print('**** BUILD FIXTURES')
                 self.__ensure_builder()
-                self.__build_modules(run_dir)
+                built = self.__build_modules(run_dir)
+                if built == 0 and self.options.restrict is not None:
+                    raise ValueError('No browser test spec matching restrict: ' + self.options.restrict)
 
             case _:
                 raise ValueError('Unknown E2E transport mode: ' + transport)

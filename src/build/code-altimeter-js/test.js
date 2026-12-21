@@ -12,6 +12,8 @@ const strict = process.argv[7] === '1'
 const testTransformer = require('./transformer')
 const TEST_ID = Date.now() + ''
 const CodeAltimeter = require('@flexio-oss/code-altimeter-js')
+// Must match NO_TESTS_EXIT_CODE in src/cmd/Tasks/Test.py
+const NO_TESTS_EXIT_CODE = 78
 
 CodeAltimeter.testsPath(argTestPath, (testsPath) => {
   if (restrict) {
@@ -20,6 +22,12 @@ CodeAltimeter.testsPath(argTestPath, (testsPath) => {
       const re = new RegExp('.*\/' + restrict + '.*')
       return re.test(name)
     })
+  }
+
+  if (testsPath.length === 0) {
+    // Not an error by itself: Test.py fails the run only if no module ran any test
+    console.log(' No test found in ' + argTestPath + (restrict ? ' matching restrict: ' + restrict : ''))
+    process.exit(NO_TESTS_EXIT_CODE)
   }
 
   if (verbose) {
@@ -54,7 +62,12 @@ CodeAltimeter.testsPath(argTestPath, (testsPath) => {
         }
       )
 
-      p.on('close', (code) => {
+      p.on('close', (code, signal) => {
+        if (code === null) {
+          // Killed by a signal (OOM killer, segfault, CI timeout...): exit(null) would mean success
+          console.error(`Test child process killed by signal ${signal}`)
+          process.exit(1)
+        }
         console.log(`Test child process exited with code ${code}`)
         process.exit(code)
       })
