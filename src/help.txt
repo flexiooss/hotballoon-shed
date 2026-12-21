@@ -65,6 +65,8 @@ hbshed
               browser-test          run end-to-end tests. Make sure you ran `hbshed cig` before
                   <options>
                   --verbose         verbose mode
+                  --restrict, -R    regexp on spec file paths, case insensitive (Playwright filter)
+                                    modules without matching spec are not built, fails if none matches
                   --e2e-transport   how to run tests. The available modes are:
                                     dev: run on a single module, use the framework's GUI if available and hot reload
                                     static: build all test fixtures (recursively) and run non-visual tests [default]
