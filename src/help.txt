@@ -57,6 +57,8 @@ hbshed
                   <options>
                   --clean, -C       clean cache directory
                   --restrict, -R    fileName (regexp validation /.*\/fileName.*/)
+                                    modules without matching test are skipped, fails if none matches
+                  (a module without test is skipped; fails only if no module ran any test)
                   --module-only     test on single module level
                   --source-map      show source map on stack trace (slower)
                   --strict          strict mode (fail on unhandled error in promise)
