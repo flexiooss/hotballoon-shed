@@ -89,7 +89,8 @@ webpackBase.optimization = {
     }
   },
   minimizer: [
-    `...`,
+    // webpack's own minifier (default since 5.114) writes invalid code for nested IIFEs, as in TinyMCE
+    new TerserPlugin({terserOptions: {compress: {passes: 2}}}),
     new CssMinimizerPlugin(),
     new HtmlMinimizerPlugin()
   ]

@@ -4,6 +4,7 @@ const path = require('path')
 const webpack = require('webpack')
 
 const BundleAnalyzerPlugin = require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
+const TerserPlugin = require('terser-webpack-plugin')
 
 const babelOptions = require('../babel/getBabelConfig')
 const webpackBase = require('./webpack.base')
@@ -44,7 +45,11 @@ webpackBase.optimization = {
     chunks(chunk) {
         return chunk.name !== "boot" && chunk.name !== "service-worker";
     }
-  }
+  },
+  minimizer: [
+    // webpack's own minifier (default since 5.114) writes invalid code for nested IIFEs, as in TinyMCE
+    new TerserPlugin({terserOptions: {compress: {passes: 2}}})
+  ]
 }
 
 webpackBase.plugins.push(
