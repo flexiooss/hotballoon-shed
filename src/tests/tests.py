@@ -1,10 +1,12 @@
 import unittest
+from tests.cmd.package.TestModulesHandler import TestModulesHandler
 from tests.cmd.package.TestVersion import TestVersion
 
 
 def suite():
     # pass
     suite = unittest.TestSuite()
+    suite.addTests(unittest.defaultTestLoader.loadTestsFromTestCase(TestModulesHandler))
     suite.addTest(TestVersion())
     # suite.addTest(TestState())
     # suite.addTest(TestPreCheck())

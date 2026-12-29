@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import List
+from typing import List, Set
 
 from cmd.package.HBShedPackageHandler import HBShedPackageHandler
 from cmd.package.modules.Module import Module
@@ -25,12 +25,17 @@ class ModulesHandler:
         if not self.__package.config().has_modules():
             raise KeyError('No modules found for : ' + self.__package.name())
 
+        seen: Set[Path] = set()
         module_path: str
         for module_path in self.__package.config().modules():
             path: Path = Path(self.__package.cwd / module_path)
-            path.resolve()
+            resolved_path: Path = path.resolve()
             if not path.is_dir():
                 raise FileNotFoundError('Module dir not found : ' + module_path)
+
+            if resolved_path in seen:
+                raise ValueError('Duplicate module for ' + self.__package.name() + ' : ' + module_path)
+            seen.add(resolved_path)
 
             module: Module = Module(path)
             self.__check_parent_version(module)
