@@ -237,6 +237,8 @@ https://github.com/flexiooss/hotballoon-shed
               """)
 
     def process(self):
+        if not self.options.bypass_dep_check:
+            self.package.check_self_dependencies()
         if self.package.config().has_parent() and not self.package.config().is_parent_external():
             print('#### INSTALL from module : ' + self.package.name())
             self.__install_from_root_parent()

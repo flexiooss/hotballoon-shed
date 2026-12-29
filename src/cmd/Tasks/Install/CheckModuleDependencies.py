@@ -77,6 +77,7 @@ class CheckModuleDependencies:
             raise FileExistsError('Module can not have devDependency at : ' + self.__module.package.name())
 
     def process(self):
+        self.__module.package.check_self_dependencies()
         self.__check_dependencies_in_parent()
         self.__check_dev_dependencies_in_parent()
         self.__check_dependencies_local()

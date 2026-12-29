@@ -1,11 +1,13 @@
 import unittest
 from tests.cmd.package.TestVersion import TestVersion
+from tests.cmd.package.TestSelfDependency import TestSelfDependency
 
 
 def suite():
     # pass
     suite = unittest.TestSuite()
     suite.addTest(TestVersion())
+    suite.addTests(unittest.defaultTestLoader.loadTestsFromTestCase(TestSelfDependency))
     # suite.addTest(TestState())
     # suite.addTest(TestPreCheck())
     # suite.addTest(TestPackageScheme())
